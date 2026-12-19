@@ -15,7 +15,7 @@ import csv
 
 from sys import version_info, argv
 from datetime import timedelta, datetime, timezone
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, unquote
 import aiohttp
 from bs4 import BeautifulSoup, ResultSet
 from .utilities import json_loads
@@ -26,10 +26,10 @@ from .exceptions import (
     PyCupraAccountLockedException,
     PyCupraEUDAPermissionExpiredException,
     PyCupraException,
-    PyCupraEULAException,
+    # PyCupraEULAException,
     PyCupraLoginFailedException,
     PyCupraInvalidRequestException,
-    PyCupraMarketingConsentException,
+    # PyCupraMarketingConsentException,
     # PyCupraRequestInProgressException,
     # PyCupraServiceUnavailable,
     PyCupraReadTripStatisticsFileException,
@@ -42,10 +42,11 @@ from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .const import (
     DATA_DIRECTORY,
-    AUTH_OIDCONFIG,
+    # AUTH_OIDCONFIG,
     EUDA_CLIENT_LIST,
     # EUDA_AUTH_OIDC,
     EUDA_AUTH_ISSUER,
+    EUDA_GROUP_AUTH_ISSUER,
     EUDA_HEADERS_AUTH,
     EUDA_HEADERS_SESSION,
     EUDA_BASE_URL,
@@ -217,40 +218,45 @@ class EUDAConnection:
             self._clear_cookies() # Clearing cookies for a new login
             self._session_headers = EUDA_HEADERS_SESSION.copy()
             self._session_auth_headers = EUDA_HEADERS_AUTH.copy()
-            req = await self._session.get(url=AUTH_OIDCONFIG)
-            if req.status != 200:
+
+            # Calling the EUDA portal to get a full url for the authentification
+            req = await self._session.get(
+                url=EUDA_BASE_URL+"/services/redirect/authentication?brand="+client.upper()+"&method=login",
+                headers=self._session_auth_headers,
+                allow_redirects=False,)
+            if req.status >=400:
                 self._LOGGER.debug(
-                    f"Get request to {AUTH_OIDCONFIG} was not successful. Response: {req}"
+                    f"Unable to login at step 1,  Response: {req}"
                 )
                 return False
-            response_data = await req.json()
-            self._LOGGER.debug(
-                f"Get request to {AUTH_OIDCONFIG} was successful. Response data: {response_data}"
-            )
-            auth_issuer = response_data["issuer"]
-            auth_oidc = response_data["authorization_endpoint"]
-            # authorization_url = EUDA_AUTH_OIDC + "?client_id=" + EUDA_CLIENT_LIST[client]['CLIENT_ID'] + "&response_type=code&scope="
-            authorization_url = (
-                auth_oidc
-                + "?client_id="
-                + EUDA_CLIENT_LIST[client]["CLIENT_ID"]
-                + "&response_type=code&scope="
-            )
-            authorization_url = (
-                authorization_url
-                + EUDA_CLIENT_LIST[client]["SCOPE"]
-                + "&state=de__en__"
-                + client.upper()
-                + "&redirect_uri="
-            )
-            authorization_url = (
-                authorization_url
-                + EUDA_CLIENT_LIST[client]["REDIRECT_URL"]
-                + "&prompt=login"
-            )
+            if req.headers.get("Location", False):
+                ref = req.headers.get("Location", "")
+                if "error" in ref:
+                    error = parse_qs(urlparse(ref).query).get("error", "")[0]
+                    if "error_description" in ref:
+                        error = parse_qs(urlparse(ref).query).get(
+                            "error_description", ""
+                        )[0]
+                        self._LOGGER.warning(f"Unable to login at step 2, {error}")
+                    else:
+                        self._LOGGER.warning("Unable to login at step 2.")
+                    raise PyCupraException(error)
+                else:
+                    redirectPos = ref.find("?redirect=")
+                    if redirectPos > 0:
+                        # Extracting the redirect link within the location header
+                        ref = ref[redirectPos + 10:]
+                        ref = unquote(ref)
+                        if EUDA_GROUP_AUTH_ISSUER in ref:
+                            auth_issuer = EUDA_GROUP_AUTH_ISSUER
+                        else:
+                            auth_issuer = EUDA_AUTH_ISSUER
+                        auth_oidc = auth_issuer + "/authorize"
+                    if self._session_fulldebug:
+                        self._LOGGER.debug(f'Got authorization endpoint: "{ref}"')
 
             req = await self._session.get(
-                url=authorization_url,
+                url=ref,
                 headers=self._session_auth_headers,
                 allow_redirects=False,
             )
@@ -258,16 +264,16 @@ class EUDAConnection:
                 ref = req.headers.get("Location", "")
                 if ref.startswith("/u/login"):
                     # if location is missing the domain
-                    ref = EUDA_AUTH_ISSUER + ref
+                    ref = auth_issuer + ref
                 if "error" in ref:
                     error = parse_qs(urlparse(ref).query).get("error", "")[0]
                     if "error_description" in ref:
                         error = parse_qs(urlparse(ref).query).get(
                             "error_description", ""
                         )[0]
-                        self._LOGGER.warning(f"Unable to login at step 1, {error}")
+                        self._LOGGER.warning(f"Unable to login at step 3, {error}")
                     else:
-                        self._LOGGER.warning("Unable to login at step 1.")
+                        self._LOGGER.warning("Unable to login at step 3.")
                     raise PyCupraException(error)
                 else:
                     if self._session_fulldebug:
@@ -285,9 +291,9 @@ class EUDAConnection:
                         error = parse_qs(urlparse(ref).query).get(
                             "error_description", ""
                         )[0]
-                        self._LOGGER.warning(f"Unable to login at step 2, {error}")
+                        self._LOGGER.warning(f"Unable to login at step 4, {error}")
                     else:
-                        self._LOGGER.warning("Unable to login at step 2.")
+                        self._LOGGER.warning("Unable to login at step 4.")
                     raise PyCupraException(error)
                 else:
                     if self._session_fulldebug:
@@ -312,8 +318,8 @@ class EUDAConnection:
                     req, auth_issuer, auth_oidc, client
                 )
             elif "data-form-primary" in await req.text():
-                self._LOGGER.debug("Got redirect to new login form")
-                location = await self._signin_service_seat(
+                self._LOGGER.debug("Got redirect to data form")
+                location = await self._data_form_service(
                     req, auth_issuer, auth_oidc, client
                 )
             else:
@@ -328,7 +334,7 @@ class EUDAConnection:
                         self._LOGGER.warning("Login failed while following redirects.")
                         raise PyCupraException("Login failed.")
                     if location.startswith("/"):
-                        location = EUDA_AUTH_ISSUER + location
+                        location = auth_issuer + location
                     if "error" in location:
                         errorTxt = parse_qs(urlparse(location).query).get("error", "")[
                             0
@@ -420,7 +426,9 @@ class EUDAConnection:
 
             # Login at identity portal successful. Now following callback to user.html of EU Data Act portal
             self._LOGGER.debug("Following callback to get authorisation cookies.")
-            self._clear_cookies()
+            #self._clear_cookies()
+            # Update cookie jar
+            self._session_cookies.update(response.cookies) #for skoda
 
             req = await self._session.get(
                 url=location,
@@ -546,10 +554,18 @@ class EUDAConnection:
             loginInProgress = False
             return False
         loginInProgress = False
+        if self._session_cookies.get("access_token", None):
+            self._LOGGER.debug(
+                "Login finished as expected with an access token."
+            )
+        else:
+            self._LOGGER.warning(
+                "Login finished without receiving an access token. This will propably lead to http 401 errors."
+            )
         self._loginError = None # Clear a possible login error from the last call of _authorize()
         return True
 
-    async def _signin_service_seat(
+    async def _data_form_service(
         self,
         html: aiohttp.ClientResponse,
         authissuer: str,
@@ -794,11 +810,13 @@ class EUDAConnection:
             }
             if error.status == 401:
                 self._LOGGER.info(
-                    'Received "Unauthorized" while fetching data. This can occur if login expired.'
+                    'Received "Unauthorized" while fetching data. This can occur if the access token expired.'
                 )
                 if True:  # not self._error401:
                     self._error401 = True
                     try:
+                        if 'consent/me/vehicles' in url:
+                            return data
                         rc = await self.relogin() #self._authorize(self._session_auth_brand)
                         if rc:
                             self._LOGGER.info("Successful relogin after error 401.")
@@ -817,7 +835,7 @@ class EUDAConnection:
                         )
             elif error.status == 403:
                 self._LOGGER.info(
-                    'Received "Forbidden" while fetching data. This can occur if login expired.'
+                    'Received "Forbidden" while fetching data. This can occur if the access token expired.'
                 )
                 if True:  # self._error403 != True:
                     self._error403 = True
@@ -1061,12 +1079,21 @@ class EUDAConnection:
     async def getVehicles(self) -> dict:
         """Get the vehicles for the account that is logged in."""
         data = {}
+        #self._session_cookies["access_token"]= "eyJraWQiOiI3OGE1OTZkZS03NzU3LTRmMjMtYmVjNy0yNGI1NGZjNDQ2NzIiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxNzc3OGQ1NC1iYjE5LTRjZTMtODMwNi0zMTU0NWVjZmU1MDAiLCJhdWQiOiIzZWE4OGJmOS0xZDRlLTRhNjgtYjNhZC00MDk4YzFmMWQyNDZAYXBwc192dy1kaWxhYl9jb20iLCJzY3AiOiJvcGVuaWQgcHJvZmlsZSBjYXJzIiwiYWF0IjoiaWRlbnRpdHlraXQiLCJpc3MiOiJodHRwczovL2lkZW50aXR5LnZ3Z3JvdXAuaW8iLCJqdHQiOiJhY2Nlc3NfdG9rZW4iLCJleHAiOjE3OTc2MDk4NjgsImlhdCI6MTc5NzYwNjI2OCwibGVlIjpbIlNLT0RBIl0sImp0aSI6IjI1MjUwNmU3LTAwNzItNGM5OS04NjVhLWZiODI1YzA3MTY0ZiJ9.sY0B84eRzvNzG-njjt2O4d-nWdT-NJ_nFSLy83BUQUDmHxRgqpfXkKitshjgQFOe10M2ZaF71xxnSipFAd6p_MD24gMvRy7PSO4YGQwyyn6frFO-YH0TnGilBCvJeZdQZdO0YNgi4vxO9T-leldgNGIQnJXaU7Q9FwdmMwVQP0X6FTBOQdSpiD0HasOTgsTJ9xbbX9ZuO1HaR5pJfxnkvi-6AA7ivpxxspLk7RoxH42dCRSmIQQAUWPcJTRC86UR10xG_gLIoAYEVJRUO1PitTS2FXIhz3MNc3loWyhm-8o0DN9zWSzS8JbmzgnQ1b2GGWWlaBafk13jASDW_leQdRmOceQIfLMBwV9wKW6c35TDghom-vk7fm_Rbb_iQqiy9ss6rUoN3BuRMrj-f6caLPFq1vfOtdob-aqP7DIZDSfvwR6ROYCzg-kzURrC3E5rXwem9Wwgj2IY4B4ChENNYXC3K57ZIsf9PuQM9XyabwP-lBipXk_2cJGQIGR74j1leiwMJLflQ1xENP3Fi2K1UP3bk3AxnW2VrxpS5LZWk0HqwD1_qkFMCGqsLNWyA2Wbl-LMTYFYSuZO7MZvOvI6jfurKKn24baZCh-0eQMuXJiBHPDxbuUWf2zZFk0I8ZnqRveR1mriybqq3UvY2b8VxacYGpfNv_9wIU9knLYDX1A"
         try:
             response = await self.get(
                 EUDA_API_VEHICLES.format(baseurl=EUDA_BASE_URL, viewPos="FRONT_LEFT")
             )
             if len(response) > 0:
-                data["vehicles"] = response
+                if isinstance(response, dict):
+                    if response.get("status_code", {}):
+                        self._LOGGER.warning(
+                            f"Could not fetch vehicles, HTTP status code: {response.get('status_code')}"
+                        )
+                    else:
+                        data["vehicles"] = response
+                else:
+                    data["vehicles"] = response
             elif response == []:
                 data["vehicles"] = []
             elif response.get("status_code", {}):

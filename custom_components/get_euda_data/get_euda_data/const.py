@@ -2,33 +2,33 @@
 
 DATA_DIRECTORY = "euda_data"
 
-AUTH_OIDCONFIG = "https://identity.vwgroup.io/.well-known/openid-configuration"  # OpenID configuration
+#AUTH_OIDCONFIG = "https://identity.vwgroup.io/.well-known/openid-configuration"  # OpenID configuration
 
 # Constants for EUDA connection
 EUDA_CLIENT_LIST = {
     "cupra": {
         "CLIENT_ID": "f85e5b69-e3b2-43aa-9c0d-1b7d0e0b576f@apps_vw-dilab_com",
-        "SCOPE": "openid+profile+cars",
+        #"SCOPE": "openid+profile+cars",
         "REDIRECT_URL": "https://eu-data-act.vwgroup-datahub.com/login",
     },
     "seat": {
         "CLIENT_ID": "f85e5b69-e3b2-43aa-9c0d-1b7d0e0b576f@apps_vw-dilab_com",
-        "SCOPE": "openid profile cars",
+        #"SCOPE": "openid profile cars",
         "REDIRECT_URL": "https://eu-data-act.vwgroup-datahub.com/login",
     },
     "audi": {
         "CLIENT_ID": "cc29b87a-5e9a-4362-aecf-5adea6b01bbb@apps_vw-dilab_com",
-        "SCOPE": "openid profile cars",
+        #"SCOPE": "openid profile cars",
         "REDIRECT_URL": "https://eu-data-act.vwgroup-datahub.com/login",
     },
     "skoda": {
         "CLIENT_ID": "3ea88bf9-1d4e-4a68-b3ad-4098c1f1d246@apps_vw-dilab_com",
-        "SCOPE": "openid profile cars",
+        #"SCOPE": "openid profile cars",
         "REDIRECT_URL": "https://eu-data-act.vwgroup-datahub.com/login",
     },
     "volkswagen_passenger_cars": {
         "CLIENT_ID": "9b58543e-1c15-4193-91d5-8a14145bebb0@apps_vw-dilab_com",
-        "SCOPE": "openid profile cars",
+        #"SCOPE": "openid profile cars",
         "REDIRECT_URL": "https://eu-data-act.vwgroup-datahub.com/login",
     },
 }
@@ -55,8 +55,9 @@ EUDA_HEADERS_AUTH = {
 }
 
 # Urls for EUDA connection
-EUDA_AUTH_OIDC = "https://identity.vwgroup.io/oidc/v1/authorize"  # Authorization endpoint for EUDA login
+#EUDA_AUTH_OIDC = "https://identity.vwgroup.io/oidc/v1/authorize"  # Authorization endpoint for EUDA login
 EUDA_AUTH_ISSUER = "https://identity.vwgroup.io"  # Authorization issuer for EUDA login
+EUDA_GROUP_AUTH_ISSUER = "https://group.identity.vwgroup.io"  # New Authorization issuer for EUDA login (some brands already use it, others the old one)
 
 EUDA_BASE_URL = "https://eu-data-act.vwgroup-datahub.com" # old base url was "https://eu-data-act.drivesomethinggreater.com"
 EUDA_API_VEHICLES = "{baseurl}/proxy_api/consent/me/vehicles?viewPosition={viewPos}"  # Endpoint to get vehicles
