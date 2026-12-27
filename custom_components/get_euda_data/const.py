@@ -24,7 +24,7 @@ PLATFORMS = {
     "sensor": "sensor",
     "binary_sensor": "binary_sensor",
     #"lock": "lock",
-    #"device_tracker": "device_tracker",
+    "device_tracker": "device_tracker",
     #"switch": "switch",
     #"button": "button",
     #"climate": "climate",

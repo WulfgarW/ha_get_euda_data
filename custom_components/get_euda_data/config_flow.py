@@ -209,7 +209,7 @@ class PyCupraConnectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         try:
             await self.task_login
         except Exception:
-            return self.async_abort(reason="Failed to connect to Cupra/Seat portal")
+            return self.async_abort(reason="Failed to connect to EUDA portal")
 
         if self._errors:
             return self.async_show_progress_done(next_step_id="user")
@@ -241,9 +241,9 @@ class PyCupraConnectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_show_progress_done(next_step_id="user")
 
         for vehicle in self._eudaConnection.vehicles:
-            # _LOGGER.info(f"Found data for vehicle with VIN '{vehicle.vin}' from Cupra/Seat API")
+            # _LOGGER.info(f"Found data for vehicle with VIN '{vehicle.vin}' from EUDA portal")
             _LOGGER.info(
-                f"Found data for vehicle with VIN ending on '{vehicle.vin[-4:]}' from Cupra/Seat API"
+                f"Found data for vehicle with VIN ending on '{vehicle.vin[-4:]}' from EUDA portal"
             )
         if len(self._eudaConnection.vehicles) == 0:
             return self.async_abort(
@@ -257,7 +257,7 @@ class PyCupraConnectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_progress_done(next_step_id="vehicle")
 
     async def async_step_reauth(self, entry: Mapping[str, Any]) -> ConfigFlowResult:
-        """Handle initiation of re-authentication with My Cupra."""
+        """Handle initiation of re-authentication with EUDA portal."""
         # _LOGGER.debug(f"In async_step_reauth. entry={entry}")
         self.entry = entry
         return await self.async_step_reauth_confirm()
@@ -265,13 +265,13 @@ class PyCupraConnectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_reauth_confirm(
         self, user_input: dict | None = None
     ) -> ConfigFlowResult:
-        """Handle re-authentication with My Cupra."""
+        """Handle re-authentication with EUDA portal."""
         errors: dict = {}
         # _LOGGER.debug(f"In async_step_reauth_confirm. user_input={user_input}")
         # _LOGGER.debug(f"In async_step_reauth_confirm. self.entry={self.entry}")
 
         if user_input is not None:
-            # _LOGGER.debug("Creating connection to My Cupra")
+            # _LOGGER.debug("Creating connection to EUDA portal")
             self._eudaConnection = EUDAConnection(
                 session=async_get_clientsession(self.hass),
                 brand=user_input[CONF_BRAND],
@@ -389,7 +389,7 @@ class PyCupraConnectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if len(self._eudaConnection.vehicles) == 0:
             return self.async_abort(
-                reason="MyCupra/MySeat account didn't return any vehicles"
+                reason="Your account didn't return any vehicles"
             )
         self._init_info["CONF_VEHICLES"] = {
             vehicle.vin: vehicle.dashboard().instruments

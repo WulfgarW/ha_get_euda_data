@@ -5,6 +5,8 @@
 import logging
 from datetime import datetime
 from typing import Any, TypedDict
+from base64 import b64decode
+from json import loads as json_loads
 
 from .const import (
     EUDA_DATA_CONVERSION_FLOAT,
@@ -13,8 +15,13 @@ from .const import (
     EUDA_DATA_CONVERSION_DIVIDE_BY_10,
     EUDA_DATA_CONVERSION_KELVIN_TO_CELSIUS,
     EUDA_DATA_CONVERSION_INT_INVERT,
+    EUDA_DATA_CONVERSION_SCALED_KELVIN_TO_CELSIUS,
+    EUDA_DATA_CONVERSION_INT_TO_MICRO,
+    EUDA_DATA_CONVERSION_FLOAT_AND_UNIT,
     EUDA_DATA_DICT,
     EUDA_DATA_NO_SHOW_SET,
+    EUDA_LATITUDE_KEY,
+    EUDA_LONGITUDE_KEY,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -104,8 +111,74 @@ class EUDAVehicle:
         """Return model year"""
         return "unknown"
 
+    def searchParentFieldAndDecode(self, key: str) -> int:
+        """Search the parentField for a key and if not already decoded decode it and crewate the subfields. Return code informs about the result."""
+        parentKey = key[:key.find("^")]
+        for index in range(len(self.currentData.get("Data", []))):
+            if self.currentData.get("Data")[index].get("key","") == parentKey:
+                if self.currentData.get("Data")[index].get("AlreadyDecoded", False):
+                    return 2 # Parent field is already decoded. 
+                if "value" not in self.currentData.get("Data")[index]:
+                    self._LOGGER.info(f"Parent key for field {key} was found, but the field contains no value.")
+                    return 0
+                parentFieldVal = self.currentData.get("Data")[index].get("value", "")
+                if parentFieldVal is None  or parentFieldVal == "":
+                    self._LOGGER.info(f"Parent key for field {key} was found, but the field's value is '{parentFieldVal}'.")
+                    return 0
+                self.currentData.get("Data")[index]["AlreadyDecoded"] = True
+                # Decoding the value of the parent field and creating field for the parameters found in the decoded parent field value
+                try:
+                    decodedField = json_loads(b64decode(parentFieldVal.split()[0], validate= True))
+                    if len(decodedField.get("DiagnosticData",[])) > 0:
+                        for elem in decodedField.get("DiagnosticData",[]):
+                            if len(elem.get("DataObjects",[])) > 0 and elem.get("DiagNodeStatus","").lower() == "success":
+                                for subElem in elem.get("DataObjects",[]):
+                                    if len(subElem.get("Values",[])) > 0 and subElem.get("Result","").lower() == "success":
+                                        for subSubElem in subElem.get("Values",[]):
+                                            if subSubElem.get("ParamShortName","") == "Param_DataRecor":
+                                                if len(subSubElem.get("Structure",[])) > 0:
+                                                    for subSubSubElem in subSubElem.get("Structure",[]):
+                                                        if subSubSubElem.get("ParamShortName","") != "" and "Value" in subSubSubElem:
+                                                            if subSubSubElem.get("Value","") != "":
+                                                                # Create data field in currentData for the parameter found
+                                                                self.currentData.get("Data").append({
+                                                                    "key": parentKey + "^" + subSubSubElem.get("ParamShortName",""),
+                                                                    "value": subSubSubElem.get("Value",""),
+                                                                    #"dataFieldName": self.currentData.get("Data")[index].get("dataFieldName", "") + "^" + subSubSubElem.get("ParamShortName",""),
+                                                                    "dataFieldName": subSubSubElem.get("ParamShortName",""),
+                                                                    "timestampUtc": self.currentData.get("Data")[index].get("timestampUtc", "")
+                                                                })
+                except Exception as e:
+                    self._LOGGER.warning(f"Exception occured while decoding value of field {parentKey}. Error: {e}")
+                return 1
+        return 0
+
     def getEUDADataFieldValue(self, key: str, conversion: int | None = None) -> Any:
         """Return value of an EUDA data field identified by key."""
+        if "^" in key:
+            result = self.searchParentFieldAndDecode(key)
+            if result == 0: 
+                # Parent key was not found
+                if conversion == EUDA_DATA_CONVERSION_FLOAT:
+                    return 0.0
+                elif conversion == EUDA_DATA_CONVERSION_INT:
+                    return 0
+                elif conversion == EUDA_DATA_CONVERSION_BOOL:
+                    return False
+                elif conversion == EUDA_DATA_CONVERSION_DIVIDE_BY_10:
+                    return 0.0
+                elif conversion == EUDA_DATA_CONVERSION_KELVIN_TO_CELSIUS:
+                    return 0.0
+                elif conversion == EUDA_DATA_CONVERSION_SCALED_KELVIN_TO_CELSIUS:
+                    return 0.0
+                elif conversion == EUDA_DATA_CONVERSION_INT_INVERT:
+                    return 0
+                elif conversion == EUDA_DATA_CONVERSION_INT_TO_MICRO:
+                    return 0.0
+                elif conversion == EUDA_DATA_CONVERSION_FLOAT_AND_UNIT:
+                    return [0.0, None]
+                return ""
+
         if key == "00000000-0000-0000-0000-0000":
             attrs = self.getEUDADataAllUndefinedFields
             return len(attrs)
@@ -133,6 +206,14 @@ class EUDAVehicle:
             else:
                 self._LOGGER.warning(f"Unknown trip sum value key {key}.")
                 return tripSum
+        elif key == "20000000-0000-0000-0000-0001":
+            if self.isEUDADataFieldSupported(EUDA_LATITUDE_KEY) and self.isEUDADataFieldSupported(EUDA_LONGITUDE_KEY):
+                return {
+                    "longitude": self.getEUDADataFieldValue(EUDA_LONGITUDE_KEY, EUDA_DATA_CONVERSION_INT_TO_MICRO),
+                    "latitude": self.getEUDADataFieldValue(EUDA_LATITUDE_KEY, EUDA_DATA_CONVERSION_INT_TO_MICRO),
+                    "timestamp": self.getEUDADataFieldTimestamp(EUDA_LATITUDE_KEY),
+                }
+            return {}
         for element in self.currentData.get("Data", []):
             if element.get("key", "") == key:
                 if "value" in element:
@@ -227,8 +308,22 @@ class EUDAVehicle:
                         return float(element.get("value", "0.0")) / 10
                     elif conversion == EUDA_DATA_CONVERSION_KELVIN_TO_CELSIUS:
                         return (
-                            float(element.get("value", "0.0")) / 10 - 273.1
+                            round(float(element.get("value", "0.0")) - 273.15 ,2)
                         )  # The temperature returned from the portal is in Kelvin
+                    elif conversion == EUDA_DATA_CONVERSION_SCALED_KELVIN_TO_CELSIUS:
+                        return (
+                            float(element.get("value", "0.0")) / 10 - 273.1
+                        )  # The temperature returned from the portal is in 10*Kelvin
+                    elif conversion == EUDA_DATA_CONVERSION_INT_TO_MICRO:
+                        return int(element.get("value", "0"))/1000000.0
+                    elif conversion == EUDA_DATA_CONVERSION_FLOAT_AND_UNIT:
+                        val = element.get("value", "0").strip()
+                        pos = val.find(" ")
+                        haUnit = None
+                        if pos > 0:
+                            haUnit = self.getHAUnitFromUnitString(val[pos:].strip())
+                            val = val[:pos]
+                        return [float(val), haUnit]
                     else:
                         self._LOGGER.warning(
                             f"Unknown conversion type {conversion} in getEUDADataFiledValue()"
@@ -243,15 +338,43 @@ class EUDAVehicle:
             return 0.0
         elif conversion == EUDA_DATA_CONVERSION_KELVIN_TO_CELSIUS:
             return 0.0
+        elif conversion == EUDA_DATA_CONVERSION_SCALED_KELVIN_TO_CELSIUS:
+            return 0.0
         elif conversion == EUDA_DATA_CONVERSION_INT_INVERT:
             return 0
+        elif conversion == EUDA_DATA_CONVERSION_INT_TO_MICRO:
+            return 0.0
+        elif conversion == EUDA_DATA_CONVERSION_FLOAT_AND_UNIT:
+            return [0.0, None]
         return ""
+
+    def getHAUnitFromUnitString(self, unitStr: str) -> str|bool:
+        unitDict = {
+            "Unit_Amper": "A",
+            "Unit_AmperHour": "Ah",
+            "Unit_DegreCelsi": "°C",
+            "Unit_LiterPerMinut": "L/min",
+            "Unit_MilliVolt": "mV",
+            "Unit_Volt": "V",
+            "Unit_WattSecond": "J",
+        }
+        haUnit = unitDict.get(unitStr, None)
+        if haUnit is None:
+            self._LOGGER.warning(
+                f"EUDA file contains a data field with a unit {unitStr}, that has no translation to the HA units. Please open an issue."
+            )
+        return haUnit
+
 
     def isEUDADataFieldSupported(
         self, key: str, values_to_treat_as_unsupported: set = set()
     ) -> bool:
         """Return true if the EUDA data field identified by key is supported."""
-        if key == "00000000-0000-0000-0000-0000":
+        if "^" in key:
+            result = self.searchParentFieldAndDecode(key)
+            if result == 0: 
+                return False
+        elif key == "00000000-0000-0000-0000-0000":
             return True
         elif key == "01000000-0000-0000-0000-0000" and self.currentData != {}:
             return True
@@ -259,6 +382,9 @@ class EUDAVehicle:
             key.startswith("10000000-0000") or key.startswith("11000000-0000")
         ) and self.tripData != {}:
             return True
+        elif key == "20000000-0000-0000-0000-0001":
+            if self.isEUDADataFieldSupported(EUDA_LATITUDE_KEY) and self.isEUDADataFieldSupported(EUDA_LONGITUDE_KEY):
+                return True 
         for element in self.currentData.get("Data", []):
             if element.get("key", "") == key:
                 if "value" in element:
@@ -275,6 +401,15 @@ class EUDAVehicle:
 
     def getEUDADataFieldTimestamp(self, key: str | None = None) -> str:
         """Return timestamp for an EUDA data field identified by key."""
+        if "^" in key:
+            result = self.searchParentFieldAndDecode(key)
+            if result == 0: 
+                return "unknown"
+        elif key == "20000000-0000-0000-0000-0001":
+            if self.isEUDADataFieldSupported(EUDA_LATITUDE_KEY) and self.isEUDADataFieldSupported(EUDA_LONGITUDE_KEY):
+                return self.getEUDADataFieldTimestamp(EUDA_LATITUDE_KEY)
+            else:
+                return "unknown"
         for element in self.currentData.get("Data", []):
             if element.get("key", "") == key:
                 if "timestampUtc" in element:
@@ -283,6 +418,10 @@ class EUDAVehicle:
 
     def getEUDADataFieldUnit(self, key: str) -> str:
         """Return the unit computed from value of an unit EUDA data field identified by key."""
+        if "^" in key:
+            result = self.searchParentFieldAndDecode(key)
+            if result == 0: 
+                return ""
         for element in self.currentData.get("Data", []):
             if element.get("key", "") == key:
                 if "value" in element:
@@ -290,6 +429,8 @@ class EUDAVehicle:
                     if unitInFile == "MILES":
                         return "mi"
                     elif unitInFile == "KM":
+                        return "km"
+                    elif unitInFile == "kilometre":
                         return "km"
                     elif unitInFile == "CHARGE_RATE_UNIT_KM_PER_H":
                         return "km/h"

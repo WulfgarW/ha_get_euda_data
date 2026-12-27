@@ -1,5 +1,5 @@
 """
-Support for PyCupra.
+Support for Get_EUDA_Data.
 """
 
 import logging

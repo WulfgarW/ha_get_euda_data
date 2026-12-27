@@ -520,7 +520,7 @@ class PyCupraCoordinator(DataUpdateCoordinator):
         return dashboard.instruments
 
     async def async_logout(self, event=None) -> bool:
-        """Logout from Cupra/Seat portal"""
+        """Logout from EUDA portal"""
         _LOGGER.debug("Shutdown Get_EUDA_Data")
         try:
             if True: #self._euda:
@@ -528,13 +528,13 @@ class PyCupraCoordinator(DataUpdateCoordinator):
                 self.eudaConnection = None
         except Exception:
             _LOGGER.error(
-                "Failed to log out and revoke tokens for Cupra/Seat portal. Some tokens might still be valid."
+                "Failed to log out and revoke tokens for EUDA portal. Some tokens might still be valid."
             )
             return False
         return True
 
     async def async_login(self) -> bool:
-        """Login to Cupra/Seat portal"""
+        """Login to EUDA portal"""
         # Check if we can login
         try:
             # if await self.connection.doLogin(tokenFile=TOKEN_FILE_NAME_AND_PATH) is False:
@@ -583,7 +583,7 @@ class PyCupraCoordinator(DataUpdateCoordinator):
         """Update data from API"""
 
         # Update vehicle data
-        _LOGGER.debug("Updating data from Cupra/Seat API")
+        _LOGGER.debug("Updating data from EUDA portal")
         try:
             eudaVehicles = None
             rc2 = False

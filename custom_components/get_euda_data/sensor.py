@@ -1,5 +1,5 @@
 """
-Support for My Cupra Platform
+Support for Get_EUDA_Data
 """
 
 import logging

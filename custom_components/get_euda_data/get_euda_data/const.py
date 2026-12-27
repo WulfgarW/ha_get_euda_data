@@ -99,12 +99,19 @@ EUDA_LONG_TERM_DATA_AVERAGE_SPEED_KEY = "77838f59-786a-36fa-b1d4-47217a9fb40e"
 # EUDA_OIL_LEVEL_ADDITIONAL_OIL_LEVEL_KEY = "78e92351-cf56-3c15-96d3-9b63d62ca618"
 # EUDA_OIL_LEVEL_ACTUAL_LEVEL_KEY = "a3368611-8c63-3b7d-9d19-148a464c7a7b"
 
+EUDA_CYCLE_DATA_START_MILEAGE_KEY = "0ead7225-e62a-3b2a-8988-6c27857d4e91"
+EUDA_LATITUDE_KEY = "f49e8e53-8302-35cd-b5d7-01aa67a58008"
+EUDA_LONGITUDE_KEY = "38b17340-4eae-3a41-b07b-811b3ba49f43"
+
 EUDA_DATA_CONVERSION_FLOAT = 0
 EUDA_DATA_CONVERSION_INT = 1
 EUDA_DATA_CONVERSION_BOOL = 2
 EUDA_DATA_CONVERSION_DIVIDE_BY_10 = 3
 EUDA_DATA_CONVERSION_KELVIN_TO_CELSIUS = 4
 EUDA_DATA_CONVERSION_INT_INVERT = 5
+EUDA_DATA_CONVERSION_SCALED_KELVIN_TO_CELSIUS = 6
+EUDA_DATA_CONVERSION_INT_TO_MICRO = 7
+EUDA_DATA_CONVERSION_FLOAT_AND_UNIT = 10
 
 
 EUDA_DATA_DICT = {
@@ -115,7 +122,7 @@ EUDA_DATA_DICT = {
         "unit": "°C",
         "device_class": "temperature",
         "key": "6810b781-e54a-35e8-af98-fcdefb54bac6",
-        "conversion": EUDA_DATA_CONVERSION_KELVIN_TO_CELSIUS,
+        "conversion": EUDA_DATA_CONVERSION_SCALED_KELVIN_TO_CELSIUS,
     },
     "outsideTemperatureIndication": {
         "attr": "outside_temperature_indication",
@@ -134,6 +141,15 @@ EUDA_DATA_DICT = {
         "device_class": "temperature",
         "key": "b6ea5ae8-53ff-386d-8415-1baa0602bbb6",
         "conversion": EUDA_DATA_CONVERSION_FLOAT,
+    },
+    "cso_v1_drivingenvironment_outdoorTemperature_subscribe": {
+        "attr": "outdoor_temperature2",
+        "name": "Outdoor temperature2",
+        "icon": "mdi:thermometer",
+        "unit": "°C",
+        "device_class": "temperature",
+        "key": "0199b88a-3c9f-7e8e-9943-76deb3fbbe2b",
+        "conversion": EUDA_DATA_CONVERSION_KELVIN_TO_CELSIUS,
     },
     "min_temperature": {
         "attr": "min_temperature_battery_module",
@@ -234,6 +250,15 @@ EUDA_DATA_DICT = {
         "key": "f8eba56b-ee3f-3c48-b852-03c9b956053f",
         "conversion": EUDA_DATA_CONVERSION_INT,
     },
+    "short_term_data_average_speed": {
+        "attr": "short_term_average_speed",
+        "name": "Last short average speed",
+        "icon": "mdi:speedometer",
+        "unit": "km/h",
+        "device_class": "speed",
+        "key": "1f169f5b-5be7-313d-a91f-cb438d3bc042",
+        "conversion": EUDA_DATA_CONVERSION_INT,
+    },
     "short_term_data_average_electr_engine_consumption": {
         "attr": "short_term_average_electric_consumption",
         "name": "Last short average electric consumption",
@@ -277,6 +302,96 @@ EUDA_DATA_DICT = {
         "unit": "km",
         "device_class": "distance",
         "key": "9f55581a-4fa2-3570-9c9e-b80d210b9a42",
+        "conversion": EUDA_DATA_CONVERSION_INT,
+    },
+    "cycle_data_average_speed": {
+        "attr": "cycle_average_speed",
+        "name": "Last cycle average speed",
+        "icon": "mdi:speedometer",
+        "unit": "km/h",
+        "device_class": "speed",
+        "key": "ffa27be1-ea17-3d53-9cfc-372923bfe573",
+        "conversion": EUDA_DATA_CONVERSION_INT,
+    },
+    "cycle_data_average_electr_engine_consumption": {
+        "attr": "cycle_average_electric_consumption",
+        "name": "Last cycle average electric consumption",
+        "icon": "mdi:car-battery",
+        "unit": "kWh/100km",
+        "device_class": "energy_distance",
+        "key": "a08da188-36b2-3688-8fb2-a83cb9aaa288",
+        "conversion": EUDA_DATA_CONVERSION_DIVIDE_BY_10,
+    },
+    "cycle_data_average_fuel_consumption": {
+        "attr": "cycle_average_fuel_consumption",
+        "name": "Last cycle average fuel consumption",
+        "icon": "mdi:fuel",
+        "unit": "l/100km",
+        # "device_class": "energy_distance",
+        "key": "3b0ee3bb-810d-37c5-8b3b-58085c1556d5",
+        "conversion": EUDA_DATA_CONVERSION_DIVIDE_BY_10,
+    },
+    "cycle_data_average_gas_consumption": {
+        "attr": "cycle_average_gas_consumption",
+        "name": "Last cycle average gas consumption",
+        "icon": "mdi:storage-tank",
+        "unit": "kg/100km",
+        # "device_class": "energy_distance",
+        "key": "197573bc-fc68-3060-92e9-d721281145f3",
+        "conversion": EUDA_DATA_CONVERSION_DIVIDE_BY_10,
+    },
+    "cycle_data_travel_time": {
+        "attr": "cycle_duration",
+        "name": "Last cycle duration",
+        "icon": "mdi:clock",
+        "unit": "min",
+        "device_class": "duration",
+        "key": "148894df-f779-3b3d-9cd5-dc77beb50f11",
+        "conversion": EUDA_DATA_CONVERSION_INT,
+    },
+    "cycle_data_mileage": {
+        "attr": "cycle_distance",
+        "name": "Last cycle length",
+        "icon": "mdi:map-marker-distance",
+        "unit": "km",
+        "device_class": "distance",
+        "key": "298d4867-7111-3788-9472-1105819afe7a",
+        "conversion": EUDA_DATA_CONVERSION_INT,
+    },
+    "altitude": {
+        "attr": "altitude",
+        "name": "Altitude",
+        "icon": "mdi:map-marker",
+        "unit": "m",
+        # "device_class": "distance",
+        "key": "e2a4e046-a82d-3294-9c77-abf2d3356ce6",
+        "conversion": EUDA_DATA_CONVERSION_INT,
+    },
+    "longitude": {
+        "attr": "longitude",
+        "name": "Longitude",
+        "icon": "mdi:map-marker",
+        "unit": "°",
+        # "device_class": "distance",
+        "key": EUDA_LONGITUDE_KEY,
+        "conversion": EUDA_DATA_CONVERSION_INT_TO_MICRO,
+    },
+    "latitude": {
+        "attr": "latitude",
+        "name": "Latitude",
+        "icon": "mdi:map-marker",
+        "unit": "°",
+        # "device_class": "distance",
+        "key": EUDA_LATITUDE_KEY,
+        "conversion": EUDA_DATA_CONVERSION_INT_TO_MICRO,
+    },
+    "direction": {
+        "attr": "direction",
+        "name": "Direction",
+        "icon": "mdi:compas-outline",
+        "unit": "°",
+        # "device_class": "distance",
+        "key": "668188eb-32fb-3c27-bd7d-a3af38d6e394",
         "conversion": EUDA_DATA_CONVERSION_INT,
     },
     "fuel_level_current_level": {
@@ -369,6 +484,25 @@ EUDA_DATA_DICT = {
         "device_class": "distance",
         "key": "75d65f00-5fa8-334a-826d-e73e91fe5c8d",
         "unit_key": "aefcb497-c0eb-39d0-8a91-2b728fcb2b47",  # not sure, if this is the correct unit key for this field key
+        "conversion": EUDA_DATA_CONVERSION_INT,
+    },
+    "mileage_value3": {
+        "attr": "distance_value3",
+        "name": "Odometer value3",
+        "icon": "mdi:speedometer",
+        "unit": "km",
+        "device_class": "distance",
+        "key": "69d437d3-7baa-38bc-b842-f5baf99ddade",
+        "unit_key": "aefcb497-c0eb-39d0-8a91-2b728fcb2b47",
+        "conversion": EUDA_DATA_CONVERSION_INT,
+    },
+    "cso_v1_vehicle_tripstatistics_total_mileage_subscribe": {
+        "attr": "total_mileage",
+        "name": "Total mileage",
+        "icon": "mdi:speedometer",
+        "unit": "km",
+        "device_class": "distance",
+        "key": "0199b88a-3c9e-7f41-ac22-d009bf607e57",
         "conversion": EUDA_DATA_CONVERSION_INT,
     },
     "cruising_range_electric": {
@@ -869,6 +1003,135 @@ EUDA_DATA_DICT = {
         "unit_key": "6f7f6a6d-b459-3930-bec5-7ac450dab69d",
         "conversion": EUDA_DATA_CONVERSION_INT,
     },
+    "BMS_Spannung_XIX_BMS_20_XIX_E3V_VLAN_Connect": {
+        "attr": "hv_battery_voltage",
+        "name": "HV battery voltage",
+        "icon": "mdi:battery",
+        "unit": "V",
+        "device_class": "voltage",
+        "key": "0199b88a-a399-76f6-9144-d8e4878e2899",
+        "conversion": EUDA_DATA_CONVERSION_FLOAT_AND_UNIT,
+    },
+    "BMS_Strom_XIX_BMS_20_XIX_E3V_VLAN_Connect": {
+        "attr": "hv_battery_current",
+        "name": "HV battery current",
+        "icon": "mdi:battery",
+        "unit": "A",
+        "device_class": "current",
+        "key": "0199b88a-994a-7e24-97fc-90e5a1603a2a",
+        "conversion": EUDA_DATA_CONVERSION_FLOAT_AND_UNIT,
+    },
+    "BMS_Temperatur_XIX_BMS_25_XIX_E3V_VLAN_Connect": {
+        "attr": "hv_battery_temperature",
+        "name": "HV battery temperature",
+        "icon": "mdi:battery",
+        "unit": "°C",
+        "device_class": "temperature",
+        "key": "0199b88a-3c9f-7e8e-9943-76deb3fbbe65",
+        "conversion": EUDA_DATA_CONVERSION_FLOAT_AND_UNIT,
+    },
+    "LL_GatewUDS_ReadDataByIdentMeasuValue_Calculated_value_range_display_0x2AB6^Param_RangeSumDispl": {
+        "attr": "calculated_combined_range",
+        "name": "Calculated combined range",
+        "icon": "mdi:car",
+        "unit": "km",
+        "device_class": "distance",
+        "key": "0199b88a-a399-76f6-9144-d8e4878e2a36^Param_RangeSumDispl",
+        "unit_key": "0199b88a-a399-76f6-9144-d8e4878e2a36^Param_RangeUnitDispl",
+        "conversion": EUDA_DATA_CONVERSION_FLOAT,
+    },
+    "LL_GatewUDS_ReadDataByIdentMeasuValue_Calculated_value_range_display_0x2AB6^Param_RangePrimaDriveDispl": {
+        "attr": "calculated_primary_range",
+        "name": "Calculated primary range",
+        "icon": "mdi:car",
+        "unit": "km",
+        "device_class": "distance",
+        "key": "0199b88a-a399-76f6-9144-d8e4878e2a36^Param_RangePrimaDriveDispl",
+        "unit_key": "0199b88a-a399-76f6-9144-d8e4878e2a36^Param_RangeUnitDispl",
+        "conversion": EUDA_DATA_CONVERSION_FLOAT,
+    },
+    "LL_GatewUDS_ReadDataByIdentMeasuValue_Calculated_value_range_display_0x2AB6^Param_RangeSoncoDriveDispl": {
+        "attr": "calculated_secondary_range",
+        "name": "Calculated secondary range",
+        "icon": "mdi:car",
+        "unit": "km",
+        "device_class": "distance",
+        "key": "0199b88a-a399-76f6-9144-d8e4878e2a36^Param_RangeSoncoDriveDispl",
+        "unit_key": "0199b88a-a399-76f6-9144-d8e4878e2a36^Param_RangeUnitDispl",
+        "conversion": EUDA_DATA_CONVERSION_FLOAT,
+    },
+    "LL_GatewUDS_ReadDataByIdentMeasuValue_Low_voltage_battery_0x2AF7^Param_BatteVolta": {
+        "attr": "boardnet_battery_voltage2",
+        "name": "Boardnet battery voltage2",
+        "icon": "mdi:battery",
+        "unit": "V",
+        "device_class": "voltage",
+        "key": "0199b88a-a399-76f6-9144-d8e4878e29af^Param_BatteVolta",
+        "conversion": EUDA_DATA_CONVERSION_FLOAT,
+    },
+    "LL_GatewUDS_ReadDataByIdentMeasuValue_Low_voltage_battery_0x2AF7^Param_BatteStateOfCharg": {
+        "attr": "boardnet_battery_soc2",
+        "name": "Boardnet battery soc2",
+        "icon": "mdi:battery",
+        "unit": "%",
+        "device_class": "battery",
+        "key": "0199b88a-a399-76f6-9144-d8e4878e29af^Param_BatteStateOfCharg",
+        "conversion": EUDA_DATA_CONVERSION_FLOAT,
+    },
+    "LL_AirCondiUDS_ReadDataByIdentMeasuValue_Humidity_Sensor_Outside_0x27C3^Param_RelatHumid": {
+        "attr": "outside_relative_humidity",
+        "name": "Outside relative humidity",
+        "icon": "mdi:water-percent",
+        "unit": "%",
+        "device_class": "humidity",
+        "key": "0199b88a-db0b-76ce-b5c4-746cf1c7ecc0^Param_RelatHumid",
+        "conversion": EUDA_DATA_CONVERSION_FLOAT,
+    },
+    "Dummy_for_0199b88a-db0b-76ce-b5c4-746cf1c7eceb": {
+        "attr": "dummy_for_0199b88a-db0b-76ce-b5c4-746cf1c7eceb",
+        "name": "Dummy for 0199b88a-db0b-76ce-b5c4-746cf1c7eceb",
+        "icon": "mdi:car",
+        #"unit": "%",
+        #"device_class": "humidity",
+        "key": "0199b88a-db0b-76ce-b5c4-746cf1c7eceb^",
+        "conversion": None,
+    },
+    "Dummy_for_0199b88a-db0b-76ce-b5c4-746cf1c7ed0d": {
+        "attr": "dummy_for_0199b88a-db0b-76ce-b5c4-746cf1c7ed0d",
+        "name": "Dummy for 0199b88a-db0b-76ce-b5c4-746cf1c7ed0d",
+        "icon": "mdi:car",
+        #"unit": "%",
+        #"device_class": "humidity",
+        "key": "0199b88a-db0b-76ce-b5c4-746cf1c7ed0d^",
+        "conversion": None,
+    },
+    "Dummy_for_0199b88a-db0b-76ce-b5c4-746cf1c7ed04": {
+        "attr": "dummy_for_0199b88a-db0b-76ce-b5c4-746cf1c7ed04",
+        "name": "Dummy for 0199b88a-db0b-76ce-b5c4-746cf1c7ed04",
+        "icon": "mdi:car",
+        #"unit": "%",
+        #"device_class": "humidity",
+        "key": "0199b88a-db0b-76ce-b5c4-746cf1c7ed04^",
+        "conversion": None,
+    },
+    "Dummy_for_0199b88a-db0b-76ce-b5c4-746cf1c7ed19": {
+        "attr": "dummy_for_0199b88a-db0b-76ce-b5c4-746cf1c7ed19",
+        "name": "Dummy for 0199b88a-db0b-76ce-b5c4-746cf1c7ed19",
+        "icon": "mdi:car",
+        #"unit": "%",
+        #"device_class": "humidity",
+        "key": "0199b88a-db0b-76ce-b5c4-746cf1c7ed19^",
+        "conversion": None,
+    },
+    "Dummy_for_0199b88a-db0b-76ce-b5c4-746cf1c7ed0e": {
+        "attr": "dummy_for_0199b88a-db0b-76ce-b5c4-746cf1c7ed0e",
+        "name": "Dummy for 0199b88a-db0b-76ce-b5c4-746cf1c7ed0e",
+        "icon": "mdi:car",
+        #"unit": "%",
+        #"device_class": "humidity",
+        "key": "0199b88a-db0b-76ce-b5c4-746cf1c7ed0e^",
+        "conversion": None,
+    },
     "other_fields_found": {
         "attr": "other_fields_found",
         "name": "Other fields found",
@@ -964,11 +1227,20 @@ EUDA_DATA_DICT = {
         "device_class": "distance",
         "key": "11000000-0000-0000-0000-0005",
     },
+    "position": {
+        "attr": "position",
+        "name": "Position",
+        "icon": "mdi:map-marker",
+        #"unit": "km",
+        #"device_class": "distance",
+        "key": "20000000-0000-0000-0000-0001",
+    },
 }
 
 EUDA_DATA_NO_SHOW_SET = (
     EUDA_LONG_TERM_DATA_START_MILEAGE_KEY,
     EUDA_SHORT_TERM_DATA_START_MILEAGE_KEY,
+    EUDA_CYCLE_DATA_START_MILEAGE_KEY,
     "0f43f2e7-3556-36a9-8271-a60bc54afad8",  # echo
     "7e35b2a4-8f31-30a7-848d-3af7bb1c5e55",  # fuel_level__accuracy
     "173589ce-e437-3c6e-a0ec-6df704586fd7",  # trueness
@@ -980,4 +1252,13 @@ EUDA_DATA_NO_SHOW_SET = (
     "aefcb497-c0eb-39d0-8a91-2b728fcb2b47",  # mileage.unit (already used to set unit for 'Odometer value' entity)
     "9c83ccaa-5288-38da-9d38-81ef8db469b3",  # battery_state_report.charge_rate_unit (already used for 'Charge rate' entity)
     "6f7f6a6d-b459-3930-bec5-7ac450dab69d",  # remaining_time_finished.remaining_time_finished_unit (already used for 'Charging time remaining until finished')
+    "0199b88a-a399-76f6-9144-d8e4878e29af",
+    "0199b88a-a399-76f6-9144-d8e4878e2a36",
+    "0199b88a-a399-76f6-9144-d8e4878e2a36^Param_RangeUnitDispl",
+    "0199b88a-db0b-76ce-b5c4-746cf1c7ecc0",
+    "0199b88a-db0b-76ce-b5c4-746cf1c7eceb",
+    "0199b88a-db0b-76ce-b5c4-746cf1c7ed0d",
+    "0199b88a-db0b-76ce-b5c4-746cf1c7ed04",
+    "0199b88a-db0b-76ce-b5c4-746cf1c7ed19",
+    "0199b88a-db0b-76ce-b5c4-746cf1c7ed0e",
 )
