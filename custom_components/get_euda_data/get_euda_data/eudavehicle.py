@@ -440,6 +440,8 @@ class EUDAVehicle:
                         return "mi/h"
                     elif unitInFile == "CHARGE_RATE_UNIT_MILES_PER_MIN":
                         return "mi/min"
+                    elif unitInFile == "TIME_UNIT_MINUTES":
+                        return "min"
                     elif unitInFile == "CHARGE_RATE_UNIT_INVALID":
                         self._LOGGER.info(
                             f"Found unit field {key} in EUDA file, but it had the value {unitInFile}."
